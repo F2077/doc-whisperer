@@ -1,0 +1,8 @@
+{
+  "name": "doc-sweep",
+  "version": "0.3.0",
+  "description": "Docs-code consistency audit plugin for Claude Code — finds drift between docs and code, classifies it (behavioral drift / invariant violation / stale reference / out-of-scope), and fixes the safe kind after user confirmation",
+  "author": {
+    "name": "F2077"
+  }
+}
