@@ -1,20 +1,20 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "doc-align-marketplace",
+  "name": "doc-sweep-marketplace",
   "version": "1.0.0",
-  "description": "DocAlign plugin marketplace - Documentation alignment plugin for Claude Code",
+  "description": "DocSweep plugin marketplace — docs-code consistency audit plugin for Claude Code",
   "owner": {
     "name": "F2077"
   },
   "plugins": [
     {
-      "name": "doc-align",
-      "description": "Documentation alignment plugin for Claude Code. Run /doc-align:align to analyze code changes, get an impact report, and update docs after confirmation. Supports any text format.",
-      "version": "0.2.0",
+      "name": "doc-sweep",
+      "description": "Docs-code consistency audit plugin for Claude Code. Run /doc-sweep:sweep to find drift between docs and code, get a classified A/B/C/D report, and apply fixes after confirmation.",
+      "version": "0.3.0",
       "author": {
         "name": "F2077"
       },
-      "source": "./plugins/doc-align",
+      "source": "./plugins/doc-sweep",
       "category": "development"
     }
   ]

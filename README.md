@@ -1,54 +1,101 @@
-# DocAlign
+# DocSweep
 
-Documentation alignment plugin for Claude Code.
+Audit whether your project's docs still match the actual code — and fix the drift.
 
-## What It Does
+## Why this matters
 
-When code changes, documentation drifts. DocAlign analyzes your commits, identifies which documentation files are affected, and helps you keep them in sync.
+Comments rot faster than code. Someone renames a function, swaps an algorithm,
+removes a parameter, and the comment now actively lies. A stale comment is worse
+than no comment, because the next reader *trusts* it.
+
+The trap is subtler: when a comment contradicts the code, the lazy fix is to
+rewrite the comment to match. But sometimes **the comment was right and the code
+is the bug**. Rewriting the comment then buries the defect under an updated lie.
+
+DocSweep never blindly aligns docs to code. For every divergence it asks
+*which side is wrong* before touching anything.
+
+## What it checks
+
+DocSweep treats all of the project's "engineering content" as docs to verify
+against the code:
+
+- **Code comments and docstrings** — inline explanations of behavior
+- **Prose docs** — `README`, `CHANGELOG`, `CONTRIBUTING`, `SECURITY`, `docs/**`,
+  and any `*.md` / `*.rst` / `*.adoc` / `*.org` / `*.tex`
+- **Docs-as-code contract specs** — OpenAPI/Swagger (`openapi.*`, `swagger.*`),
+  gRPC/protobuf (`*.proto`), GraphQL (`*.graphql` / `*.gql`), JSON Schema/AsyncAPI
+- **Agent-instruction files** *(report-only)* — `CLAUDE.md`, `AGENTS.md`,
+  `GEMINI.md`, `.github/copilot-instructions.md`, `.cursorrules`, `.windsurfrules`
+- **Memory** *(report-only)* — `.claude/.../memory`, `.remember`
+
+The code is always the reference; the engineering content is checked against it.
+
+## The four buckets
+
+Every divergence is classified before anything is edited. The bucket decides
+the action.
+
+| Type | What it is | Action |
+|------|------------|--------|
+| **A — Behavioral drift** | Doc describes behavior the code no longer matches, and the code is the deliberate working behavior | Edit the doc |
+| **B — Invariant violation** | Doc states a rule/contract (`must` / `always` / `never` / `required`) the code breaks | **Flag as suspected bug — touch neither code nor doc** |
+| **C — Stale reference** | Doc points at renamed/removed/retyped symbols, dead links, wrong paths, wrong signatures in examples | Edit the doc |
+| **D — Out of edit scope** | Divergence is in an agent-instruction file or memory | Report only — propose corrected text, don't write it |
+
+Invariant violations are high-value signals. Silently "aligning" them would hide
+real defects, so DocSweep refuses to bless them.
 
 ## Installation
 
 ```bash
 # Add this repo as a marketplace
-claude plugin marketplace add https://github.com/F2077/doc-align
+claude plugin marketplace add https://github.com/F2077/doc-sweep
 
 # Install the plugin
-claude plugin install doc-align
+claude plugin install doc-sweep
 ```
 
 ## Usage
 
-Run `/doc-align:align` in your Claude Code session:
+Run `/doc-sweep:sweep` in your Claude Code session:
 
 ```
-> /doc-align:align              # Analyze last commit
-> /doc-align:align HEAD~3..HEAD # Analyze a range of commits
+> /doc-sweep:sweep            # Audit the whole project
+> /doc-sweep:sweep src/auth   # Narrow the audit to a path
 ```
 
-DocAlign will:
+DocSweep will:
 
-1. **Identify docs** — intelligently find all documentation files (any format: .md, .rst, .txt, etc.)
-   - Automatically excludes Claude Code metadata (CLAUDE.md, .claude/, .claude-plugin/), .gitignore'd files, and plugin design docs
-2. **Classify changes** — categorize your code changes by impact type
-3. **Generate report** — show which docs need updating and why
-4. **Confirm** — ask for your approval before making any changes
-5. **Execute** — apply targeted updates to affected sections only
+1. **Discover** — inventory engineering content and source code (honoring
+   `.gitignore`, but always including memory)
+2. **Classify** — sort every divergence into A / B / C / D
+3. **Report** — present a cited, `file:line` report grouped by type
+4. **Confirm** — ask which findings to apply (default: all in-scope A and C)
+5. **Apply** — make minimal, faithful edits that preserve the original tone
+   and language
+6. **Verify** — re-check touched claims and summarize what was fixed, what was
+   flagged as a suspected bug, and what was proposed for manual edit
 
-## Design Principles
+## Editing guardrails (non-negotiable)
 
-- **On-demand only** — no automatic hooks or background processes. You run it when you want it.
-- **Format agnostic** — detects documentation in any text format, not just Markdown.
-- **Surgical updates** — edits affected sections only, preserves existing writing style.
-- **Never creates files** — only aligns existing documentation.
-- **Confirms by default** — you see the report and approve before changes (silent workflows bypass this)
+- **Confirms by default.** You see the report and approve before any edit lands.
+- **Never edits code.** Type B findings are flagged, never fixed here.
+- **Never silently edits agent-instructions or memory.** Those are proposed for
+  manual edit.
+- **Never commits, pushes, adds remotes, or opens PRs.** Output is working-tree
+  edits plus a report. On `main` / `master`, it reminds you to branch before
+  committing — but does not branch or commit itself.
+- **Never fabricates.** If a claim can't be verified against the code, it's
+  marked "unverified" and left alone.
 
-## Plugin Structure
+## Plugin structure
 
 ```
-plugins/doc-align/
+plugins/doc-sweep/
 ├── .claude-plugin/plugin.json     Plugin identity
-├── commands/align.md              /doc-align:align command
-└── skills/align/SKILL.md        Core analysis skill
+├── commands/sweep.md              /doc-sweep:sweep command
+└── skills/doc-sweep/SKILL.md      Core audit + fix skill
 ```
 
 ## License
